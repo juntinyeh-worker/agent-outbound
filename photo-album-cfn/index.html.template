@@ -52,6 +52,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
     <div id="newPasswordSection" style="display:none">
       <input type="password" id="newPasswordInput" placeholder="New Password (required on first login)">
     </div>
+    <div id="mfaSection" style="display:none">
+      <input type="text" id="mfaCodeInput" placeholder="6-digit authenticator code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    </div>
     <button id="loginBtn" onclick="handleLogin()">Sign In</button>
     <div class="error" id="loginError"></div>
     <div class="note">Authenticated via Amazon Cognito</div>
@@ -128,7 +131,7 @@ const CONFIG = {
   thumbnailApiUrl: '%%THUMBNAIL_API_URL%%'
 };
 
-let currentBucket = currentBuckets[0];
+let currentBucket = CONFIG.photoBuckets[0];
 
 let currentPath = '';
 let userSession = null;
@@ -144,16 +147,50 @@ function showError(msg) {
 }
 
 let cognitoUser = null;
+let mfaPending = false;
+
+function showMfaPrompt() {
+  mfaPending = true;
+  document.getElementById('newPasswordSection').style.display = 'none';
+  document.getElementById('mfaSection').style.display = 'block';
+  document.getElementById('mfaCodeInput').value = '';
+  document.getElementById('mfaCodeInput').focus();
+  document.getElementById('loginBtn').textContent = 'Verify Code';
+  showError('Enter the 6-digit code from your authenticator app.');
+}
 
 function handleLogin() {
   const email = document.getElementById('emailInput').value;
   const password = document.getElementById('passwordInput').value;
   const newPassword = document.getElementById('newPasswordInput').value;
 
+  if (cognitoUser && mfaPending) {
+    const code = document.getElementById('mfaCodeInput').value.trim();
+    if (!/^\d{6}$/.test(code)) { showError('Enter the 6-digit code.'); return; }
+    cognitoUser.sendMFACode(code, {
+      onSuccess: (session) => { onLoginSuccess(session, email); },
+      onFailure: (err) => {
+        if (err.code === 'CodeMismatchException') {
+          showError('Incorrect code. Please try again.');
+          document.getElementById('mfaCodeInput').value = '';
+          document.getElementById('mfaCodeInput').focus();
+        } else {
+          mfaPending = false;
+          document.getElementById('mfaSection').style.display = 'none';
+          document.getElementById('loginBtn').textContent = 'Sign In';
+          showError(err.message);
+        }
+      }
+    }, 'SOFTWARE_TOKEN_MFA');
+    return;
+  }
+
   if (cognitoUser && newPassword) {
     cognitoUser.completeNewPasswordChallenge(newPassword, {}, {
       onSuccess: (session) => { onLoginSuccess(session, email); },
-      onFailure: (err) => { showError(err.message); }
+      onFailure: (err) => { showError(err.message); },
+      totpRequired: showMfaPrompt,
+      mfaRequired: showMfaPrompt
     });
     return;
   }
@@ -164,6 +201,8 @@ function handleLogin() {
   cognitoUser.authenticateUser(authDetails, {
     onSuccess: (session) => { onLoginSuccess(session, email); },
     onFailure: (err) => { showError(err.message); },
+    totpRequired: showMfaPrompt,
+    mfaRequired: showMfaPrompt,
     newPasswordRequired: () => {
       document.getElementById('newPasswordSection').style.display = 'block';
       document.getElementById('loginBtn').textContent = 'Set New Password';
