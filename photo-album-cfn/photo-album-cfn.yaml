@@ -216,7 +216,7 @@ Resources:
   BucketPolicyFunction:
     Type: AWS::Lambda::Function
     Properties:
-      Runtime: nodejs20.x
+      Runtime: nodejs24.x
       Handler: index.handler
       Timeout: 30
       Role: !GetAtt BucketPolicyRole.Arn
@@ -306,7 +306,7 @@ Resources:
   SeedUserFunction:
     Type: AWS::Lambda::Function
     Properties:
-      Runtime: nodejs20.x
+      Runtime: nodejs24.x
       Handler: index.handler
       Timeout: 30
       Role: !GetAtt SeedUserRole.Arn
@@ -379,7 +379,7 @@ Resources:
     Type: AWS::Lambda::Function
     Condition: UseExistingBucket
     Properties:
-      Runtime: nodejs20.x
+      Runtime: nodejs24.x
       Handler: index.handler
       Timeout: 30
       Role: !GetAtt BucketCorsRole.Arn
