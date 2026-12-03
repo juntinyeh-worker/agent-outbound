@@ -77,7 +77,11 @@ echo "✓ Template bucket ready"
 # =========================================
 echo ""
 echo "→ [2/6] Uploading nested stack templates..."
-aws s3 sync "$SCRIPT_DIR/stacks/" "s3://$TEMPLATE_BUCKET/stacks/" --region "$REGION" --quiet
+# Upload to stacks/v2/ (the path photo-album-cfn.yaml reads). Use cp, not sync: sync compares size and
+# time only and can skip an edited template of the same size (e.g. nodejs20.x -> nodejs24.x).
+for f in "$SCRIPT_DIR"/stacks/*.yaml; do
+  aws s3 cp "$f" "s3://$TEMPLATE_BUCKET/stacks/v2/$(basename "$f")" --region "$REGION" --quiet
+done
 echo "✓ Templates uploaded"
 
 # =========================================
