@@ -41,7 +41,7 @@ Resources:
           - AllowedOrigins: ['*']
             AllowedMethods: [GET, PUT, DELETE, HEAD]
             AllowedHeaders: ['*']
-            MaxAgeSeconds: 3600
+            MaxAge: 3600
 
   # --- Site Bucket ---
   SiteBucket:
@@ -110,6 +110,10 @@ Resources:
       UserPoolName: !Sub '${AWS::StackName}-UserPool'
       AutoVerifiedAttributes: [email]
       UsernameAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      MfaConfiguration: 'OPTIONAL'
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
       Policies:
         PasswordPolicy:
           MinimumLength: 8
