@@ -97,6 +97,7 @@ aws cloudformation deploy \
     AdminEmail="$ADMIN_EMAIL" \
     CreatePhotoBucket="$CREATE_BUCKET" \
     TemplateBucket="$TEMPLATE_BUCKET" \
+    ExtraPhotoBucketNames="${EXTRA_PHOTO_BUCKETS:-}" \
   --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND \
   --region "$REGION"
 echo "✓ Stack deployed"

@@ -15,10 +15,18 @@ Parameters:
   TemplateBucket:
     Type: String
     Description: S3 bucket containing nested stack templates
+  ExtraPhotoBucketNames:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9](,[a-z0-9][a-z0-9.-]{1,61}[a-z0-9])*$'
+    Description: >-
+      Optional comma-separated extra photo buckets (any region) that the Viewer and Editor roles may
+      access. Only the role permissions are set for them; their CORS and S3 notifications are not touched.
 
 Conditions:
   ShouldCreateBucket: !Equals [!Ref CreatePhotoBucket, 'true']
   UseExistingBucket: !Not [!Equals [!Ref CreatePhotoBucket, 'true']]
+  HasExtraBuckets: !Not [!Equals [!Ref ExtraPhotoBucketNames, '']]
 
 Resources:
   # --- Photo Bucket (created only if requested) ---
@@ -265,7 +273,7 @@ Resources:
       ServiceToken: !GetAtt BucketPolicyFunction.Arn
       VIEWER_ROLE: !Ref ViewerRole
       EDITOR_ROLE: !Ref EditorRole
-      BUCKETS: !Ref PhotoBucketName
+      BUCKETS: !If [HasExtraBuckets, !Join [',', [!Ref PhotoBucketName, !Ref ExtraPhotoBucketNames]], !Ref PhotoBucketName]
 
   RoleAttachment:
     Type: AWS::Cognito::IdentityPoolRoleAttachment
