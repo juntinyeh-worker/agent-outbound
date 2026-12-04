@@ -36,7 +36,9 @@ grep -q 'ExtraPhotoBucketNames' parent.yaml || { echo "STOP: downloaded template
 
 echo "== 3/8 record role permissions before"
 VR=$(q ViewerRole); ER=$(q EditorRole)
-for r in "$VR" "$ER"; do aws iam get-role-policy --role-name "$r" --policy-name BucketAccess --query PolicyDocument --output json > "$r.before.json"; done
+pol() { aws iam get-role-policy --role-name "$1" --policy-name BucketAccess --query PolicyDocument --output json 2>/dev/null || echo "{}"; }
+for r in "$VR" "$ER"; do pol "$r" > "$r.before.json"; done
+grep -q s3 "$VR.before.json" || { echo "STOP: Viewer role has no BucketAccess policy now; fix that first"; exit 1; }
 buckets() { grep -oE 'arn:aws:s3:::[^/"]+' "$1" | sort -u | sed 's#arn:aws:s3:::##'; }
 for b in $(buckets "$VR.before.json"); do
   case ",$(aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Parameters[?ParameterKey=='PhotoBucketName'].ParameterValue|[0]" --output text),$EXTRA," in
@@ -78,13 +80,14 @@ echo "  stack: $(aws cloudformation describe-stacks --stack-name "$STACK" --quer
 
 echo "== 8/8 verify"
 for r in "$VR" "$ER"; do
-  aws iam get-role-policy --role-name "$r" --policy-name BucketAccess --query PolicyDocument --output json > "$r.after.json"
+  pol "$r" > "$r.after.json"
   missing=$(comm -23 <(buckets "$r.before.json") <(buckets "$r.after.json") | tr '\n' ' ')
   if [ -n "$missing" ]; then
     echo "  WARNING: $r lost access to: $missing -> restoring the saved policy"
     aws iam put-role-policy --role-name "$r" --policy-name BucketAccess --policy-document "file://$r.before.json"
+    pol "$r" > "$r.after.json"
   fi
-  echo "  $r reaches: $(aws iam get-role-policy --role-name "$r" --policy-name BucketAccess --query PolicyDocument --output json | grep -oE 'arn:aws:s3:::[^/"]+' | sort -u | sed 's#arn:aws:s3:::##' | tr '\n' ' ')"
+  echo "  $r reaches: $(buckets "$r.after.json" | tr '\n' ' ')"
 done
 for s in "$STACK" $(aws cloudformation list-stack-resources --stack-name "$STACK" --query 'StackResourceSummaries[?ResourceType==`AWS::CloudFormation::Stack`].PhysicalResourceId' --output text); do
   for f in $(aws cloudformation list-stack-resources --stack-name "$s" --query 'StackResourceSummaries[?ResourceType==`AWS::Lambda::Function`].PhysicalResourceId' --output text); do

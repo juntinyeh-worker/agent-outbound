@@ -240,7 +240,7 @@ Resources:
               if (event.RequestType === 'Delete') {
                 await iam.send(new DeleteRolePolicyCommand({ RoleName: VIEWER_ROLE, PolicyName: 'BucketAccess' })).catch(() => {});
                 await iam.send(new DeleteRolePolicyCommand({ RoleName: EDITOR_ROLE, PolicyName: 'BucketAccess' })).catch(() => {});
-                await response.send(event, context, response.SUCCESS, {});
+                await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
                 return;
               }
               const bucketArns = bucketList.map(b => `arn:aws:s3:::${b}`);
@@ -261,9 +261,9 @@ Resources:
               });
               await iam.send(new PutRolePolicyCommand({ RoleName: VIEWER_ROLE, PolicyName: 'BucketAccess', PolicyDocument: viewerPolicy }));
               await iam.send(new PutRolePolicyCommand({ RoleName: EDITOR_ROLE, PolicyName: 'BucketAccess', PolicyDocument: editorPolicy }));
-              await response.send(event, context, response.SUCCESS, {});
+              await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
             } catch (e) {
-              await response.send(event, context, response.FAILED, { Error: e.message });
+              await response.send(event, context, response.FAILED, { Error: e.message }, event.PhysicalResourceId || event.LogicalResourceId);
             }
           };
 
@@ -325,7 +325,7 @@ Resources:
           const client = new CognitoIdentityProviderClient();
           exports.handler = async (event, context) => {
             if (event.RequestType === 'Delete') {
-              await response.send(event, context, response.SUCCESS, {});
+              await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
               return;
             }
             const { USER_POOL_ID, EMAIL, GROUP_NAME } = event.ResourceProperties;
@@ -338,7 +338,7 @@ Resources:
               }));
             } catch (e) {
               if (e.name !== 'UsernameExistsException') {
-                await response.send(event, context, response.FAILED, { Error: e.message });
+                await response.send(event, context, response.FAILED, { Error: e.message }, event.PhysicalResourceId || event.LogicalResourceId);
                 return;
               }
             }
@@ -347,7 +347,7 @@ Resources:
               Username: EMAIL,
               GroupName: GROUP_NAME,
             }));
-            await response.send(event, context, response.SUCCESS, {});
+            await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
           };
 
   SeedAdminUser:
@@ -398,7 +398,7 @@ Resources:
           const s3 = new S3Client();
           exports.handler = async (event, context) => {
             if (event.RequestType === 'Delete') {
-              await response.send(event, context, response.SUCCESS, {});
+              await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
               return;
             }
             try {
@@ -416,9 +416,9 @@ Resources:
                   }
                 }));
               }
-              await response.send(event, context, response.SUCCESS, {});
+              await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
             } catch (e) {
-              await response.send(event, context, response.FAILED, { Error: e.message });
+              await response.send(event, context, response.FAILED, { Error: e.message }, event.PhysicalResourceId || event.LogicalResourceId);
             }
           };
 

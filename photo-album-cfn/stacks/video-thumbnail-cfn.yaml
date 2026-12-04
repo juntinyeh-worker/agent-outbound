@@ -202,9 +202,9 @@ Resources:
                   }));
                 }
               }
-              await response.send(event, context, response.SUCCESS, {});
+              await response.send(event, context, response.SUCCESS, {}, event.PhysicalResourceId || event.LogicalResourceId);
             } catch (e) {
-              await response.send(event, context, response.FAILED, { Error: e.message });
+              await response.send(event, context, response.FAILED, { Error: e.message }, event.PhysicalResourceId || event.LogicalResourceId);
             }
           };
 
