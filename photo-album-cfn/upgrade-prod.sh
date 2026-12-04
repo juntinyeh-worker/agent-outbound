@@ -62,7 +62,12 @@ aws cloudformation create-change-set --stack-name "$STACK" --change-set-name "$C
                ParameterKey=CreatePhotoBucket,UsePreviousValue=true ParameterKey=TemplateBucket,UsePreviousValue=true \
                "ParameterKey=ExtraPhotoBucketNames,ParameterValue=$EXTRA" \
   --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND --include-nested-stacks >/dev/null
-aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$CS"
+if ! aws cloudformation wait change-set-create-complete --stack-name "$STACK" --change-set-name "$CS" 2>/dev/null; then
+  WHY=$(aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$CS" --query StatusReason --output text)
+  aws cloudformation delete-change-set --stack-name "$STACK" --change-set-name "$CS"
+  case "$WHY" in *"didn't contain changes"*) echo "  already up to date, nothing to do"; exit 0;; esac
+  echo "STOP: change set failed: $WHY"; exit 1
+fi
 ID=$(aws cloudformation describe-change-set --stack-name "$STACK" --change-set-name "$CS" --query ChangeSetId --output text)
 ALL=$(aws cloudformation describe-change-set --change-set-name "$ID" --query 'Changes[].ResourceChange.[Action,LogicalResourceId,ResourceType,Replacement]' --output text)
 for n in $(aws cloudformation describe-change-set --change-set-name "$ID" --query 'Changes[?ResourceChange.ChangeSetId!=null].ResourceChange.ChangeSetId' --output text); do
